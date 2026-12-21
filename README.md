@@ -34,6 +34,6 @@ For a commercial launch, the next steps are secure accounts and backup, a review
 
 ## Store builds
 
-The app config includes Android package and iOS bundle identifiers plus camera/photo permission text. Store publishing still requires the owner's Google Play Console and Apple Developer accounts, identity and payment verification, signing credentials, store listings, privacy disclosures, and review. Run `npx eas build --platform all` after connecting an Expo account and signing into both store accounts. App Store review requires an Apple Developer membership; Google Play review requires a Play Console account.
+The app config includes Android package and iOS bundle identifiers plus camera/photo permission text. Store publishing still requires the owner's Google Play Console and Apple Developer accounts, identity and payment verification, signing credentials, store listings, privacy disclosures, and review. After creating an Expo account, run `npx eas-cli@latest login`, `npx eas-cli@latest build:configure`, and `npx eas-cli@latest build --platform all --profile production`. App Store review requires an Apple Developer membership; Google Play review requires a Play Console account.
 
 This project is independent and is not affiliated with Nudge.
