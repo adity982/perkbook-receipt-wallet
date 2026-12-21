@@ -1,15 +1,26 @@
 {
   "expo": {
-    "name": "nudge-rewards",
-    "slug": "nudge-rewards",
+    "name": "Perkbook",
+    "slug": "perkbook-receipt-wallet",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "scheme": "perkbook",
+    "description": "A private, offline-first receipt wallet with spending insights and export.",
+    "plugins": [
+      ["expo-image-picker", {
+        "cameraPermission": "Perkbook needs your camera to photograph receipts.",
+        "photosPermission": "Perkbook needs access to a receipt photo you choose.",
+        "microphonePermission": false
+      }]
+    ],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.adityadatta.perkbook"
     },
     "android": {
+      "package": "com.adityadatta.perkbook",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -19,7 +30,11 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "experiments": {
+      "baseUrl": "/perkbook-receipt-wallet"
     }
   }
 }
