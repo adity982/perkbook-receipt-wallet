@@ -8,3 +8,11 @@ export async function persistPhoto(uri: string, id: string): Promise<string> {
   await source.copy(destination);
   return destination.uri;
 }
+
+export async function deletePhoto(uri?: string): Promise<void> {
+  if (!uri || Platform.OS === 'web') return;
+  const { File, Paths } = await import('expo-file-system');
+  if (!uri.startsWith(Paths.document.uri)) throw new Error('Photo is outside app storage.');
+  const photo = new File(uri);
+  if (photo.exists) photo.delete();
+}

@@ -4,6 +4,8 @@ An offline-first receipt wallet for Android, iOS, and web. Capture or choose a r
 
 **Live web demo:** https://adity982.github.io/perkbook-receipt-wallet/
 
+See the [privacy notice](PRIVACY.md) and [store release preparation](STORE_RELEASE.md).
+
 ## Run
 
 ```sh

@@ -2,13 +2,13 @@ import { StatusBar } from 'expo-status-bar';
 import * as ImagePicker from 'expo-image-picker';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Platform, Pressable, SafeAreaView, ScrollView, Share, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { Category, Receipt, categories, exportCsv, formatRupees, isDuplicate, monthSummary, parseRupees, validDate } from './src/domain';
+import { Category, Receipt, categories, exportCsv, formatRupees, isDuplicate, localToday, monthSummary, parseRupees, validDate } from './src/domain';
 import { loadReceipts, saveReceipts } from './src/storage';
-import { persistPhoto } from './src/receiptPhoto';
+import { deletePhoto, persistPhoto } from './src/receiptPhoto';
 
 type Tab = 'Home' | 'Add receipt' | 'Receipts';
 const green = '#116b52', ink = '#1b3029', muted = '#6d7d74', cream = '#f7f5ef';
-const today = () => new Date().toISOString().slice(0, 10);
+const today = localToday;
 
 function Button({ label, onPress, outline = false, disabled = false }: { label: string; onPress: () => void; outline?: boolean; disabled?: boolean }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={disabled} style={[s.button, outline && s.outline, disabled && { opacity: 0.5 }]}><Text style={[s.buttonText, outline && { color: green }]}>{label}</Text></Pressable>;
@@ -77,7 +77,7 @@ export default function App() {
     catch { setError('Could not save sample data.'); }
   }
   function remove(receipt: Receipt) {
-    const run = async () => { try { await update(receipts.filter(r => r.id !== receipt.id)); } catch { setError('Could not delete the receipt.'); } };
+    const run = async () => { try { await update(receipts.filter(r => r.id !== receipt.id)); await deletePhoto(receipt.photoUri); } catch { setError('The receipt or its photo could not be fully deleted.'); } };
     if (Platform.OS === 'web') { if (window.confirm(`Delete receipt from ${receipt.merchant}?`)) void run(); }
     else Alert.alert('Delete receipt?', `Remove ${receipt.merchant} from this device?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => void run() }]);
   }
@@ -94,7 +94,7 @@ export default function App() {
       <View style={s.brandRow}><View style={s.logo}><Text style={s.logoText}>P</Text></View><View><Text style={s.brand}>perkbook</Text><Text style={s.brandTag}>YOUR EVERYDAY RECEIPT WALLET</Text></View></View>
       {error ? <View style={s.error}><Text style={s.errorText}>{error}</Text></View> : null}
       {loading ? <View style={s.loading}><ActivityIndicator color={green} /><Text style={s.muted}>Loading your wallet...</Text></View> : tab === 'Home' ? <>
-        <View style={s.hero}><Text style={s.heroTag}>THIS MONTH · {new Date().toLocaleString('en-IN', { month: 'long', year: 'numeric' }).toUpperCase()}</Text><Text style={s.heroAmount}>{formatRupees(summary.spendPaise)}</Text><Text style={s.heroCaption}>tracked spending across {summary.count} {summary.count === 1 ? 'receipt' : 'receipts'}</Text><View style={s.heroLine} /><Text style={s.heroFoot}>YOUR DATA STAYS ON THIS DEVICE                                      ↗</Text></View>
+        <View style={s.hero}><Text style={s.heroTag}>THIS MONTH · {new Date().toLocaleString('en-IN', { month: 'long', year: 'numeric' }).toUpperCase()}</Text><Text style={s.heroAmount}>{formatRupees(summary.spendPaise)}</Text><Text style={s.heroCaption}>tracked spending across {summary.count} {summary.count === 1 ? 'receipt' : 'receipts'}</Text><View style={s.heroLine} /><View style={s.between}><Text style={s.heroFoot}>YOUR DATA STAYS ON THIS DEVICE</Text><Text style={s.heroArrow}>↗</Text></View></View>
         <View style={s.metrics}><View style={s.metric}><Text style={s.metricNumber}>{receipts.length}</Text><Text style={s.metricLabel}>Total receipts</Text></View><View style={s.metric}><Text style={s.metricNumber}>{new Set(receipts.map(r => r.merchant.toLowerCase())).size}</Text><Text style={s.metricLabel}>Merchants</Text></View></View>
         <HeaderTitle tag="SPEND INTELLIGENCE" title="Where it went" />
         {summary.byCategory.length ? <View style={s.card}>{summary.byCategory.map(item => <View key={item.category} style={s.categoryRow}><View style={s.between}><Text style={s.rowName}>{item.category}</Text><Text style={s.rowAmount}>{formatRupees(item.amountPaise)}</Text></View><View style={s.track}><View style={[s.fill, { width: `${Math.max(4, item.amountPaise / summary.spendPaise * 100)}%` }]} /></View></View>)}</View> : <View style={s.empty}><Text style={s.emptyIcon}>◫</Text><Text style={s.emptyTitle}>A clearer picture starts here.</Text><Text style={s.muted}>Add a receipt to see your monthly spending by category.</Text><Button label="Add your first receipt" onPress={() => setTab('Add receipt')} /><Pressable onPress={() => void sample()}><Text style={s.link}>Or try a clearly marked sample</Text></Pressable></View>}
@@ -122,7 +122,7 @@ const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: cream }, shell: { flex: 1, backgroundColor: cream }, desktop: { width: 480, alignSelf: 'center', borderLeftWidth: 1, borderRightWidth: 1, borderColor: '#e4e8e2' }, content: { paddingHorizontal: 24, paddingTop: 30, paddingBottom: 40 },
   brandRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 32, gap: 11 }, logo: { width: 40, height: 40, borderRadius: 13, backgroundColor: green, alignItems: 'center', justifyContent: 'center' }, logoText: { color: '#fff', fontSize: 25, fontWeight: '800' }, brand: { fontSize: 22, fontWeight: '800', color: ink, letterSpacing: -1 }, brandTag: { color: muted, fontSize: 8, fontWeight: '700', letterSpacing: 1.4 },
   tag: { fontSize: 9, fontWeight: '800', color: green, letterSpacing: 1.6, marginBottom: 5 }, title: { fontSize: 25, fontWeight: '700', color: ink, letterSpacing: -0.8 }, muted: { color: muted, fontSize: 13, lineHeight: 19, textAlign: 'center' }, link: { color: green, fontSize: 12, fontWeight: '700', paddingVertical: 8 },
-  hero: { backgroundColor: green, borderRadius: 24, padding: 25, marginBottom: 14 }, heroTag: { color: '#b5e9d6', fontSize: 10, letterSpacing: 1.5, fontWeight: '700' }, heroAmount: { color: '#fff', fontSize: 44, fontWeight: '700', marginTop: 14, letterSpacing: -2 }, heroCaption: { color: '#e3f2eb', fontSize: 13 }, heroLine: { height: 1, backgroundColor: '#479d84', marginTop: 24, marginBottom: 16 }, heroFoot: { fontSize: 9, fontWeight: '700', letterSpacing: 1.2, color: '#d0f0e3' },
+  hero: { backgroundColor: green, borderRadius: 24, padding: 25, marginBottom: 14 }, heroTag: { color: '#b5e9d6', fontSize: 10, letterSpacing: 1.5, fontWeight: '700' }, heroAmount: { color: '#fff', fontSize: 44, fontWeight: '700', marginTop: 14, letterSpacing: -2 }, heroCaption: { color: '#e3f2eb', fontSize: 13 }, heroLine: { height: 1, backgroundColor: '#479d84', marginTop: 24, marginBottom: 16 }, heroFoot: { fontSize: 9, fontWeight: '700', letterSpacing: 1.2, color: '#d0f0e3' }, heroArrow: { color: '#d0f0e3', fontSize: 19 },
   metrics: { flexDirection: 'row', gap: 12, marginBottom: 34 }, metric: { flex: 1, backgroundColor: '#fff', borderRadius: 18, padding: 18, borderWidth: 1, borderColor: '#e8ebe5' }, metricNumber: { fontSize: 27, fontWeight: '700', color: ink }, metricLabel: { color: muted, fontSize: 12, marginTop: 4 },
   card: { backgroundColor: '#fff', borderRadius: 20, paddingHorizontal: 18, paddingVertical: 4, borderWidth: 1, borderColor: '#e8ebe5' }, between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, categoryRow: { paddingVertical: 15 }, track: { height: 7, borderRadius: 10, backgroundColor: '#e9f1eb', overflow: 'hidden', marginTop: 10 }, fill: { height: 7, borderRadius: 10, backgroundColor: '#55b990' },
   empty: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#e8ebe5', borderRadius: 20, alignItems: 'center', padding: 26, gap: 12 }, emptyIcon: { fontSize: 32, color: green }, emptyTitle: { fontSize: 18, fontWeight: '700', color: ink, textAlign: 'center' }, button: { minHeight: 46, borderRadius: 12, backgroundColor: green, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }, outline: { backgroundColor: '#fff', borderWidth: 1, borderColor: green }, buttonText: { color: '#fff', fontSize: 12, fontWeight: '700' },
