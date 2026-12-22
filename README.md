@@ -1,8 +1,16 @@
 # Perkbook
 
+[![Verify and deploy web demo](https://github.com/adity982/perkbook-receipt-wallet/actions/workflows/pages.yml/badge.svg)](https://github.com/adity982/perkbook-receipt-wallet/actions/workflows/pages.yml)
+[![Latest Android demo](https://img.shields.io/github/v/release/adity982/perkbook-receipt-wallet?label=Android%20demo)](https://github.com/adity982/perkbook-receipt-wallet/releases/latest)
+[![MIT license](https://img.shields.io/github/license/adity982/perkbook-receipt-wallet)](LICENSE)
+
 An offline-first receipt wallet for Android, iOS, and web. Capture or choose a receipt image, enter the purchase details, see monthly spending by category, catch likely duplicate entries, and export a CSV ledger. Records stay on the user's device. A clearly marked sample record makes the demo easy to explore.
 
-**Live web demo:** https://adity982.github.io/perkbook-receipt-wallet/
+## Try it
+
+- **[Open the live web demo](https://adity982.github.io/perkbook-receipt-wallet/)** — no account or install required. Start with the clearly marked sample record and avoid real sensitive receipts on a shared device.
+- **[Download the latest Android demo APK](https://github.com/adity982/perkbook-receipt-wallet/releases/latest)** — an installable debug build for technical evaluation. It may require sideloading and is not a signed Play Store release.
+- **Run from source** with Expo using the steps below.
 
 See the [privacy notice](PRIVACY.md) and [store release preparation](STORE_RELEASE.md).
 
