@@ -6,6 +6,8 @@
 
 An offline-first receipt wallet for Android, iOS, and web. Capture or choose a receipt image, enter the purchase details, see monthly spending by category, catch likely duplicate entries, and export a CSV ledger. Records stay on the user's device. A clearly marked sample record makes the demo easy to explore.
 
+![Perkbook sample dashboard showing local monthly spending, category breakdown, and a clearly marked demo receipt](docs/perkbook-demo.png)
+
 ## Try it
 
 - **[Open the live web demo](https://adity982.github.io/perkbook-receipt-wallet/)** — no account or install required. Start with the clearly marked sample record and avoid real sensitive receipts on a shared device.
