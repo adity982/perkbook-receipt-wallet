@@ -16,6 +16,14 @@ An offline-first receipt wallet for Android, iOS, and web. Capture or choose a r
 
 See the [privacy notice](PRIVACY.md) and [store release preparation](STORE_RELEASE.md).
 
+### Walk through the sample
+
+1. Open the web demo in a fresh browser session and choose **Or try a clearly marked sample** on **Home**. The dashboard shows a ₹799 Groceries purchase from Demo Market.
+2. Open **Receipts** and choose **Export CSV** to download a ledger with the sample purchase.
+3. To clear the sample, choose **Delete** on the Demo Market row and confirm.
+
+If anything gets in your way, [share feedback on GitHub](https://github.com/adity982/perkbook-receipt-wallet/issues/new?template=demo-feedback.md). Use the sample or fictional data in public reports.
+
 ## Run
 
 ```sh
