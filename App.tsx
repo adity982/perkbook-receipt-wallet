@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as ImagePicker from 'expo-image-picker';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Platform, Pressable, SafeAreaView, ScrollView, Share, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { Category, Receipt, categories, exportCsv, formatRupees, isDuplicate, localToday, monthSummary, parseRupees, validDate } from './src/domain';
+import { Category, Receipt, categories, exportCsv, formatRupees, isDuplicate, localToday, monthSummary, parseRupees, searchReceipts, validDate } from './src/domain';
 import { loadReceipts, saveReceipts } from './src/storage';
 import { deletePhoto, persistPhoto } from './src/receiptPhoto';
 
@@ -35,8 +35,11 @@ export default function App() {
   const [category, setCategory] = useState<Category>('Groceries');
   const [photoUri, setPhotoUri] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
+  const [receiptQuery, setReceiptQuery] = useState('');
   const summary = useMemo(() => monthSummary(receipts, today().slice(0, 7)), [receipts]);
   const recent = useMemo(() => [...receipts].sort((a, b) => b.purchasedOn.localeCompare(a.purchasedOn) || b.createdAt.localeCompare(a.createdAt)), [receipts]);
+  const matchingReceipts = useMemo(() => searchReceipts(recent, receiptQuery), [recent, receiptQuery]);
+  const isSearching = receiptQuery.trim().length > 0;
   useEffect(() => { loadReceipts().then(setReceipts).catch(() => setError('Saved receipts could not be read.')).finally(() => setLoading(false)); }, []);
 
   async function update(next: Receipt[]) { await saveReceipts(next); setReceipts(next); }
@@ -67,13 +70,13 @@ export default function App() {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const savedPhoto = photoUri ? await persistPhoto(photoUri, id) : undefined;
       await update([{ id, merchant: name, amountPaise: paise, purchasedOn, category, photoUri: savedPhoto, createdAt: new Date().toISOString() }, ...receipts]);
-      setMerchant(''); setAmount(''); setPurchasedOn(today()); setCategory('Groceries'); setPhotoUri(undefined); setTab('Receipts');
+      setMerchant(''); setAmount(''); setPurchasedOn(today()); setCategory('Groceries'); setPhotoUri(undefined); setReceiptQuery(''); setTab('Receipts');
     } catch { setError('Could not save the receipt. Check available storage and try again.'); }
     finally { setSaving(false); }
   }
   async function sample() {
     setError('');
-    try { await update([{ id: `sample-${Date.now()}`, merchant: 'Demo Market', amountPaise: 79900, purchasedOn: today(), category: 'Groceries', createdAt: new Date().toISOString(), sample: true }, ...receipts]); }
+    try { await update([{ id: `sample-${Date.now()}`, merchant: 'Demo Market', amountPaise: 79900, purchasedOn: today(), category: 'Groceries', createdAt: new Date().toISOString(), sample: true }, ...receipts]); setReceiptQuery(''); }
     catch { setError('Could not save sample data.'); }
   }
   function remove(receipt: Receipt) {
@@ -110,8 +113,41 @@ export default function App() {
         <View style={{ marginTop: 26 }}><Button label={saving ? 'Saving...' : 'Save receipt'} onPress={() => void add()} disabled={saving} /></View>
         <Text style={s.privacy}>Private by default. Records stay on this device until you export or delete them.</Text>
       </> : <>
-        <View style={s.between}><HeaderTitle tag="YOUR ARCHIVE" title="Receipts" />{recent.length > 0 && <Pressable accessibilityRole="button" onPress={() => void exportData()}><Text style={s.link}>Export CSV ↗</Text></Pressable>}</View>
-        {recent.length ? <><Text style={[s.muted, { marginBottom: 14 }]}>{recent.length} saved {recent.length === 1 ? 'receipt' : 'receipts'} · newest first</Text><View style={s.card}>{recent.map(r => <ReceiptRow key={r.id} receipt={r} onDelete={() => remove(r)} />)}</View></> : <View style={s.empty}><Text style={s.emptyIcon}>▤</Text><Text style={s.emptyTitle}>Nothing filed yet.</Text><Text style={s.muted}>Your receipts will appear here after you add one.</Text><Button label="Add receipt" onPress={() => setTab('Add receipt')} /></View>}
+        <View style={s.between}><HeaderTitle tag="YOUR ARCHIVE" title="Receipts" />{recent.length > 0 && <Pressable accessibilityRole="button" onPress={() => void exportData()}><Text style={s.link}>Export all CSV ↗</Text></Pressable>}</View>
+        {recent.length > 0 ? <>
+          <View style={s.between}>
+            <Text style={s.label}>SEARCH RECEIPTS</Text>
+            {receiptQuery.length > 0 && (
+              <Pressable accessibilityRole="button" onPress={() => setReceiptQuery('')}>
+                <Text style={s.link}>Clear search</Text>
+              </Pressable>
+            )}
+          </View>
+          <TextInput
+            accessibilityLabel="Search receipts"
+            style={s.input}
+            placeholder="Merchant, category, or YYYY-MM-DD"
+            placeholderTextColor="#6d7d74"
+            value={receiptQuery}
+            onChangeText={setReceiptQuery}
+            autoCorrect={false}
+          />
+          <Text accessibilityLiveRegion="polite" style={[s.muted, { marginVertical: 14 }]}>
+            {isSearching
+              ? `${matchingReceipts.length} of ${recent.length} matching`
+              : `${recent.length} saved ${recent.length === 1 ? 'receipt' : 'receipts'} · newest first`}
+          </Text>
+          {matchingReceipts.length > 0 ? (
+            <View style={s.card}>
+              {matchingReceipts.map(receipt => <ReceiptRow key={receipt.id} receipt={receipt} onDelete={() => remove(receipt)} />)}
+            </View>
+          ) : (
+            <View style={s.empty}>
+              <Text style={s.emptyTitle}>No matching receipts</Text>
+              <Text style={s.muted}>Try a merchant name, category, or purchase date.</Text>
+            </View>
+          )}
+        </> : <View style={s.empty}><Text style={s.emptyIcon}>▤</Text><Text style={s.emptyTitle}>Nothing filed yet.</Text><Text style={s.muted}>Your receipts will appear here after you add one.</Text><Button label="Add receipt" onPress={() => setTab('Add receipt')} /></View>}
         <View style={s.info}><Text style={s.infoTitle}>Built for a practical pilot</Text><Text style={s.infoText}>This is an offline-first receipt organizer. It does not issue cash, points, or merchant rewards. Production rollout would require accounts, secure cloud backup, receipt OCR, and merchant verification.</Text></View>
       </>}
     </ScrollView>

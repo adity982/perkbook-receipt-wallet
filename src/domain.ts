@@ -41,6 +41,17 @@ export function isDuplicate(receipts: Receipt[], merchant: string, purchasedOn: 
   return receipts.some((receipt) => receipt.merchant.trim().toLocaleLowerCase() === key && receipt.purchasedOn === purchasedOn && receipt.amountPaise === amountPaise);
 }
 
+export function searchReceipts(receipts: Receipt[], query: string): Receipt[] {
+  const term = query.trim().toLowerCase();
+  if (!term) return receipts;
+
+  return receipts.filter((receipt) =>
+    [receipt.merchant, receipt.category, receipt.purchasedOn].some((field) =>
+      field.toLowerCase().includes(term),
+    ),
+  );
+}
+
 export function monthSummary(receipts: Receipt[], month: string) {
   const current = receipts.filter((r) => r.purchasedOn.startsWith(month));
   const spendPaise = current.reduce((sum, r) => sum + r.amountPaise, 0);

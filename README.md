@@ -19,8 +19,9 @@ See the [privacy notice](PRIVACY.md) and [store release preparation](STORE_RELEA
 ### Walk through the sample
 
 1. Open the web demo in a fresh browser session and choose **Or try a clearly marked sample** on **Home**. The dashboard shows a ₹799 Groceries purchase from Demo Market.
-2. Open **Receipts** and choose **Export CSV** to download a ledger with the sample purchase.
-3. To clear the sample, choose **Delete** on the Demo Market row and confirm.
+2. Open **Receipts** and search for `Demo Market`. You can also search by category or purchase date.
+3. Choose **Export all CSV** to download the complete ledger, including receipts outside the current search.
+4. To clear the sample, choose **Delete** on the Demo Market row and confirm.
 
 If anything gets in your way, [share feedback on GitHub](https://github.com/adity982/perkbook-receipt-wallet/issues/new?template=demo-feedback.md). Use the sample or fictional data in public reports.
 
@@ -40,7 +41,7 @@ Use Expo Go on an Android or iOS device, or run `npm run web`. A camera requires
 - Device-local persistence through AsyncStorage and permanent native photo copies
 - Monthly spending summary and category breakdown
 - Duplicate detection for exact merchant/date/amount matches
-- Receipt list, deletion, and CSV export
+- Receipt search by merchant, category, or purchase date, plus deletion and full-ledger CSV export
 - Loading, empty, permission, validation, and storage error states
 - Accessible button labels and responsive web preview
 
