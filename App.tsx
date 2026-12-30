@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as ImagePicker from 'expo-image-picker';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Platform, Pressable, SafeAreaView, ScrollView, Share, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { Category, Receipt, categories, exportCsv, formatRupees, isDuplicate, localToday, monthSummary, parseRupees, searchReceipts, validDate } from './src/domain';
+import { Category, Receipt, categories, exportCsv, formatReportMonth, formatRupees, isDuplicate, localToday, monthSummary, parseRupees, reportMonths, searchReceipts, validDate } from './src/domain';
 import { loadReceipts, saveReceipts } from './src/storage';
 import { deletePhoto, persistPhoto } from './src/receiptPhoto';
 
@@ -36,7 +36,12 @@ export default function App() {
   const [photoUri, setPhotoUri] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
   const [receiptQuery, setReceiptQuery] = useState('');
-  const summary = useMemo(() => monthSummary(receipts, today().slice(0, 7)), [receipts]);
+  const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
+  const currentMonth = today().slice(0, 7);
+  const months = useMemo(() => reportMonths(receipts, currentMonth), [receipts, currentMonth]);
+  const reportMonth = selectedMonth && months.includes(selectedMonth) ? selectedMonth : currentMonth;
+  const monthIndex = months.indexOf(reportMonth);
+  const summary = useMemo(() => monthSummary(receipts, reportMonth), [receipts, reportMonth]);
   const recent = useMemo(() => [...receipts].sort((a, b) => b.purchasedOn.localeCompare(a.purchasedOn) || b.createdAt.localeCompare(a.createdAt)), [receipts]);
   const matchingReceipts = useMemo(() => searchReceipts(recent, receiptQuery), [recent, receiptQuery]);
   const isSearching = receiptQuery.trim().length > 0;
@@ -97,7 +102,16 @@ export default function App() {
       <View style={s.brandRow}><View style={s.logo}><Text style={s.logoText}>P</Text></View><View><Text style={s.brand}>perkbook</Text><Text style={s.brandTag}>YOUR EVERYDAY RECEIPT WALLET</Text></View></View>
       {error ? <View style={s.error}><Text style={s.errorText}>{error}</Text></View> : null}
       {loading ? <View style={s.loading}><ActivityIndicator color={green} /><Text style={s.muted}>Loading your wallet...</Text></View> : tab === 'Home' ? <>
-        <View style={s.hero}><Text style={s.heroTag}>THIS MONTH · {new Date().toLocaleString('en-IN', { month: 'long', year: 'numeric' }).toUpperCase()}</Text><Text style={s.heroAmount}>{formatRupees(summary.spendPaise)}</Text><Text style={s.heroCaption}>tracked spending across {summary.count} {summary.count === 1 ? 'receipt' : 'receipts'}</Text><View style={s.heroLine} /><View style={s.between}><Text style={s.heroFoot}>YOUR DATA STAYS ON THIS DEVICE</Text><Text style={s.heroArrow}>↗</Text></View></View>
+        <View style={s.hero}><Text style={s.heroTag}>{reportMonth === currentMonth ? 'THIS MONTH · ' : ''}{formatReportMonth(reportMonth).toUpperCase()}</Text><Text style={s.heroAmount}>{formatRupees(summary.spendPaise)}</Text><Text style={s.heroCaption}>tracked spending across {summary.count} {summary.count === 1 ? 'receipt' : 'receipts'}</Text><View style={s.heroLine} /><View style={s.between}><Text style={s.heroFoot}>YOUR DATA STAYS ON THIS DEVICE</Text><Text style={s.heroArrow}>↗</Text></View></View>
+        {months.length > 1 && <View style={[s.between, { marginBottom: 16 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Older reporting month" disabled={monthIndex === months.length - 1} onPress={() => setSelectedMonth(months[monthIndex + 1])}>
+            <Text style={[s.link, monthIndex === months.length - 1 && { opacity: 0.4 }]}>← Older</Text>
+          </Pressable>
+          <Text accessibilityLiveRegion="polite" style={s.muted}>Monthly report</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Newer reporting month" disabled={monthIndex === 0} onPress={() => setSelectedMonth(months[monthIndex - 1])}>
+            <Text style={[s.link, monthIndex === 0 && { opacity: 0.4 }]}>Newer →</Text>
+          </Pressable>
+        </View>}
         <View style={s.metrics}><View style={s.metric}><Text style={s.metricNumber}>{receipts.length}</Text><Text style={s.metricLabel}>Total receipts</Text></View><View style={s.metric}><Text style={s.metricNumber}>{new Set(receipts.map(r => r.merchant.toLowerCase())).size}</Text><Text style={s.metricLabel}>Merchants</Text></View></View>
         <HeaderTitle tag="SPEND INTELLIGENCE" title="Where it went" />
         {summary.byCategory.length ? <View style={s.card}>{summary.byCategory.map(item => <View key={item.category} style={s.categoryRow}><View style={s.between}><Text style={s.rowName}>{item.category}</Text><Text style={s.rowAmount}>{formatRupees(item.amountPaise)}</Text></View><View style={s.track}><View style={[s.fill, { width: `${Math.max(4, item.amountPaise / summary.spendPaise * 100)}%` }]} /></View></View>)}</View> : <View style={s.empty}><Text style={s.emptyIcon}>◫</Text><Text style={s.emptyTitle}>A clearer picture starts here.</Text><Text style={s.muted}>Add a receipt to see your monthly spending by category.</Text><Button label="Add your first receipt" onPress={() => setTab('Add receipt')} /><Pressable onPress={() => void sample()}><Text style={s.link}>Or try a clearly marked sample</Text></Pressable></View>}

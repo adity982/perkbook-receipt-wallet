@@ -52,6 +52,15 @@ export function searchReceipts(receipts: Receipt[], query: string): Receipt[] {
   );
 }
 
+export function reportMonths(receipts: Receipt[], currentMonth: string): string[] {
+  return [...new Set([currentMonth, ...receipts.map((receipt) => receipt.purchasedOn.slice(0, 7))])]
+    .sort((a, b) => b.localeCompare(a));
+}
+
+export function formatReportMonth(month: string): string {
+  return new Date(`${month}-15T12:00:00Z`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
+
 export function monthSummary(receipts: Receipt[], month: string) {
   const current = receipts.filter((r) => r.purchasedOn.startsWith(month));
   const spendPaise = current.reduce((sum, r) => sum + r.amountPaise, 0);
